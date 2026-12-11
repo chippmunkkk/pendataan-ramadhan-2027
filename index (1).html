@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pendataan Takjil & Donatur Ramadhan 1448 H</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    :root { color-scheme: light; }
+    * { font-family: "Plus Jakarta Sans", sans-serif; }
+    body { background:#f8fafc; }
+    .hero { background:linear-gradient(135deg,#064e3b 0%,#047857 55%,#065f46 100%); }
+    .glass { background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.18); }
+    .card-shadow { box-shadow:0 8px 24px rgba(15,23,42,.06); }
+    .conflict { animation:pulse-border 1.8s ease-in-out infinite; }
+    @keyframes pulse-border { 0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.08)} 50%{box-shadow:0 0 0 5px rgba(239,68,68,.15)} }
+    .btn { transition:.18s ease; } .btn:active { transform:scale(.98); }
+    .field { width:100%; border:1px solid #cbd5e1; border-radius:12px; padding:11px 12px; outline:none; background:white; font-size:13px; }
+    .field:focus { border-color:#059669; box-shadow:0 0 0 3px rgba(16,185,129,.12); }
+    .label { display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:7px; }
+    .modal-backdrop { background:rgba(15,23,42,.55); backdrop-filter:blur(4px); }
+    .toast { animation:toast-in .25s ease-out; } @keyframes toast-in { from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)} }
+    .admin-only { display:none !important; } body.admin .admin-only { display:inline-flex !important; }
+    @media(min-width:1024px){ .sticky-form{position:sticky;top:18px;} }
+  </style>
+</head>
+<body class="text-slate-800">
+  <header class="hero text-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+      <div class="flex flex-col xl:flex-row xl:items-end xl:justify-between gap-6">
+        <div class="max-w-3xl">
+          <div class="inline-flex items-center gap-2 glass rounded-full px-4 py-2 text-xs sm:text-sm font-semibold mb-4">🌙 Ramadhan 1448 H <span class="opacity-60">•</span> 8 Februari – 8 Maret 2027</div>
+          <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">Pendataan Takjil &amp; Donatur Ramadhan</h1>
+          <p class="text-emerald-50/90 text-sm sm:text-base mt-3 max-w-2xl">Atur jadwal berbagi takjil dan catat donasi kegiatan Ramadhan. Tanggal dengan lebih dari 1 donatur otomatis ditandai <b class="text-red-200">MERAH (BENTROK)</b>.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="wordBtn" class="btn rounded-xl bg-white text-emerald-900 px-4 py-3 text-xs font-extrabold shadow hover:bg-emerald-50">📄 Download Word</button>
+          <button id="pdfBtn" class="btn rounded-xl bg-white text-emerald-900 px-4 py-3 text-xs font-extrabold shadow hover:bg-emerald-50">📕 Download PDF</button>
+          <button id="waBtn" class="btn rounded-xl bg-amber-300 text-amber-950 px-4 py-3 text-xs font-extrabold shadow hover:bg-amber-200">📋 Salin Rekap WA</button>
+          <button id="adminBtn" class="btn rounded-xl border border-white/40 bg-white/10 px-4 py-3 text-xs font-extrabold hover:bg-white/20">🔒 Mode Admin</button>
+        </div>
+      </div>
+      <div id="adminBanner" class="hidden mt-5 rounded-2xl border border-emerald-200/30 bg-emerald-950/30 p-4 flex-wrap items-center justify-between gap-3">
+        <div><div class="font-extrabold text-sm">🔓 Mode Admin Aktif</div><div class="text-xs text-emerald-100 mt-1">Anda dapat mengubah dan menghapus data.</div></div>
+        <div class="flex gap-2"><button id="changePinBtn" class="rounded-lg bg-white/15 px-3 py-2 text-xs font-bold hover:bg-white/25">Ganti PIN</button><button id="logoutBtn" class="rounded-lg bg-red-500/90 px-3 py-2 text-xs font-bold hover:bg-red-500">Keluar Admin</button></div>
+      </div>
+      <div id="syncStatus" class="text-[11px] text-emerald-100/80 mt-4">● Penyimpanan lokal aktif</div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-7 space-y-9">
+    <section class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3" id="stats">
+      <div class="bg-white rounded-2xl p-4 card-shadow"><div class="text-xs text-slate-500 font-semibold">Total Hari</div><div class="text-2xl font-extrabold mt-2">29 <span class="text-xs text-slate-400 font-semibold">Hari</span></div><div class="text-[10px] text-slate-400 mt-1">8 Feb – 8 Mar 2027</div></div>
+      <div class="bg-white rounded-2xl p-4 card-shadow"><div class="text-xs text-slate-500 font-semibold">Tanggal Terisi</div><div id="statFilled" class="text-2xl font-extrabold text-emerald-600 mt-2">0</div><div class="text-[10px] text-slate-400 mt-1">Sudah ada donatur</div></div>
+      <div class="bg-white rounded-2xl p-4 card-shadow"><div class="text-xs text-slate-500 font-semibold">Tanggal Kosong</div><div id="statEmpty" class="text-2xl font-extrabold mt-2">29</div><div class="text-[10px] text-slate-400 mt-1">Belum ada donatur</div></div>
+      <div class="bg-white rounded-2xl p-4 card-shadow"><div class="text-xs text-slate-500 font-semibold">Tanggal Bentrok</div><div id="statConflict" class="text-2xl font-extrabold text-red-600 mt-2">0</div><div class="text-[10px] text-slate-400 mt-1">Diisi ≥ 2 orang</div></div>
+      <div class="bg-white rounded-2xl p-4 card-shadow col-span-2 md:col-span-1"><div class="text-xs text-slate-500 font-semibold">Total Donasi Uang</div><div id="statMoney" class="text-xl font-extrabold text-amber-600 mt-2">Rp0</div><div class="text-[10px] text-slate-400 mt-1">Donasi non-takjil</div></div>
+    </section>
+
+    <section>
+      <div class="flex items-center justify-between gap-3 mb-4"><div><div class="text-xs font-extrabold text-emerald-700 uppercase tracking-wider">Bagian 01</div><h2 class="text-2xl font-extrabold mt-1">Jadwal Berbagi Takjil</h2><p class="text-sm text-slate-500 mt-1">Pilih tanggal dan masukkan data donatur.</p></div><span class="hidden sm:inline-flex bg-emerald-100 text-emerald-800 rounded-full px-3 py-2 text-xs font-bold">🌙 29 Hari Ramadhan</span></div>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <aside class="lg:col-span-4 sticky-form">
+          <div class="bg-white rounded-2xl p-5 card-shadow">
+            <h3 class="font-extrabold text-lg">＋ Input Jadwal Takjil</h3><p class="text-xs text-slate-500 mt-1 mb-5">Kolom bertanda * wajib diisi.</p>
+            <form id="takjilForm" class="space-y-4">
+              <div><label class="label" for="takDate">Pilih Tanggal Takjil *</label><select id="takDate" class="field" required></select><div id="dateWarning" class="hidden mt-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-700">⚠️ PERHATIAN: Tanggal ini sudah diisi oleh donatur lain! Jika tetap disimpan, tanggal akan ditandai MERAH (Bentrok).</div></div>
+              <div><label class="label" for="takName">Nama Lengkap Donatur *</label><input id="takName" class="field" placeholder="Nama lengkap" required maxlength="100"></div>
+              <div><label class="label">RT *</label><div class="grid grid-cols-2 gap-2"><select id="takRtPick" class="field"><option value="">Pilih RT</option></select><input id="takRt" class="field" placeholder="RT manual" required maxlength="30"></div></div>
+              <div><label class="label" for="takNote">Catatan / No. HP (Opsional)</label><input id="takNote" class="field" placeholder="Catatan atau nomor HP" maxlength="120"></div>
+              <button class="btn w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 text-sm">＋ Simpan Jadwal Takjil</button>
+            </form>
+          </div>
+        </aside>
+        <div class="lg:col-span-8">
+          <div class="bg-white rounded-2xl p-4 sm:p-5 card-shadow">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4"><div><h3 class="font-extrabold text-lg">Kalender Donatur</h3><p class="text-xs text-slate-500">Status diperbarui otomatis.</p></div><input id="takSearch" class="field sm:max-w-xs" placeholder="Cari nama, RT, atau tanggal..."></div>
+            <div id="takFilters" class="flex flex-wrap gap-2 mb-4">
+              <button data-filter="all" class="filter-btn rounded-full bg-emerald-600 text-white px-3 py-2 text-xs font-bold">Semua (29)</button>
+              <button data-filter="empty" class="filter-btn rounded-full bg-slate-100 text-slate-600 px-3 py-2 text-xs font-bold">Kosong</button>
+              <button data-filter="filled" class="filter-btn rounded-full bg-slate-100 text-slate-600 px-3 py-2 text-xs font-bold">Terisi</button>
+              <button data-filter="conflict" class="filter-btn rounded-full bg-slate-100 text-slate-600 px-3 py-2 text-xs font-bold">Bentrok (Merah)</button>
+            </div>
+            <div id="calendarGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-4">
+        <div><div class="inline-flex rounded-full bg-amber-100 text-amber-800 px-3 py-1.5 text-[11px] font-extrabold mb-2">✨ Donasi Non-Takjil</div><h2 class="text-2xl font-extrabold">Donatur Acara Selain Takjil</h2><p class="text-sm text-slate-500 mt-1 max-w-2xl">Untuk Konsumsi Tadarus, Sahur Bersama, Buka Akbar, Santunan Yatim, Operasional &amp; kegiatan Ramadhan lainnya.</p></div>
+        <div class="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-3 min-w-52"><div class="text-[11px] font-bold text-amber-800">TOTAL TERKUMPUL (UANG)</div><div id="eventTotal" class="text-xl font-extrabold text-amber-700 mt-1">Rp0</div></div>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <aside class="lg:col-span-4 sticky-form">
+          <div class="bg-white rounded-2xl p-5 card-shadow">
+            <h3 class="font-extrabold text-lg">＋ Input Donasi Acara</h3><p class="text-xs text-slate-500 mt-1 mb-5">Catat uang atau bantuan barang.</p>
+            <form id="eventForm" class="space-y-4">
+              <div><label class="label" for="eventName">Nama Donatur *</label><input id="eventName" class="field" placeholder="Nama lengkap" required maxlength="100"></div>
+              <div><label class="label">RT *</label><div class="grid grid-cols-2 gap-2"><select id="eventRtPick" class="field"><option value="">Pilih RT</option></select><input id="eventRt" class="field" placeholder="RT manual" required maxlength="30"></div></div>
+              <div><label class="label" for="eventPurpose">Peruntukan Acara *</label><select id="eventPurpose" class="field" required><option value="">Pilih peruntukan</option><option>Konsumsi Tadarus Malam</option><option>Sahur Bersama / I'tikaf</option><option>Buka Puasa Akbar</option><option>Santunan Anak Yatim &amp; Dhuafa</option><option>Operasional &amp; Kebersihan Masjid</option><option>Acara Ramadhan Lainnya</option></select></div>
+              <div><span class="label">Bentuk Donasi *</span><div class="grid grid-cols-2 gap-2"><label class="border rounded-xl p-3 flex gap-2 items-center text-xs font-bold cursor-pointer"><input type="radio" name="donationType" value="money" checked> 💵 Uang (Rp)</label><label class="border rounded-xl p-3 flex gap-2 items-center text-xs font-bold cursor-pointer"><input type="radio" name="donationType" value="goods"> 📦 Barang / Lainnya</label></div></div>
+              <div id="moneyWrap"><label class="label" for="eventAmount">Nominal Uang (Rp) *</label><input id="eventAmount" class="field" inputmode="numeric" placeholder="Contoh: 100.000"></div>
+              <div id="goodsWrap" class="hidden"><label class="label" for="eventGoods">Keterangan Barang / Bantuan *</label><input id="eventGoods" class="field" placeholder="Contoh: 10 dus air mineral"></div>
+              <div><label class="label" for="eventNote">Catatan Tambahan (Opsional)</label><input id="eventNote" class="field" placeholder="Catatan tambahan" maxlength="120"></div>
+              <button class="btn w-full rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold py-3 text-sm">＋ Simpan Donasi Acara</button>
+            </form>
+          </div>
+        </aside>
+        <div class="lg:col-span-8">
+          <div class="bg-white rounded-2xl p-4 sm:p-5 card-shadow">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4"><div><h3 class="font-extrabold text-lg">Daftar Donatur Acara</h3><p class="text-xs text-slate-500">Daftar seluruh donasi selain jadwal takjil.</p></div><input id="eventSearch" class="field sm:max-w-xs" placeholder="Cari nama, RT, acara..."></div>
+            <div class="overflow-x-auto"><table class="w-full min-w-[850px] text-left text-xs"><thead class="bg-slate-50 text-slate-500 uppercase tracking-wide"><tr><th class="p-3">No</th><th class="p-3">Nama Donatur</th><th class="p-3">RT</th><th class="p-3">Acara / Peruntukan</th><th class="p-3">Bentuk Donasi</th><th class="p-3 text-right">Nominal Uang</th><th class="p-3 admin-only">Aksi Admin</th></tr></thead><tbody id="eventRows"></tbody><tfoot><tr class="bg-amber-50 font-extrabold text-amber-900"><td colspan="5" class="p-3">TOTAL KESELURUHAN DONASI UANG</td><td id="tableTotal" class="p-3 text-right">Rp0</td><td class="admin-only"></td></tr></tfoot></table></div>
+            <p id="eventEmpty" class="hidden text-center text-xs text-slate-400 py-8">Belum ada data donatur acara.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <footer class="text-center text-xs text-slate-400 pb-6">Pendataan Ramadhan 1448 H • 2027 <span class="mx-1">·</span> Data tersimpan di perangkat ini atau Firebase jika dikonfigurasi.</footer>
+  </main>
+
+  <div id="modal" class="hidden fixed inset-0 z-50 modal-backdrop items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center mb-5"><h3 id="modalTitle" class="font-extrabold text-lg">Modal</h3><button id="modalClose" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">×</button></div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+  <div id="toastHost" class="fixed bottom-4 right-4 z-[70] space-y-2 w-[min(360px,calc(100vw-2rem))]"></div>
+
+<script type="module">
+/* ================= CONFIG FIREBASE =================
+   Isi konfigurasi Firebase project Anda untuk sinkronisasi cloud.
+   Kosongkan object ini agar aplikasi menggunakan localStorage.
+*/
+const firebaseConfig = {
+  // apiKey: "YOUR_API_KEY",
+  // authDomain: "YOUR_PROJECT.firebaseapp.com",
+  // databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
+  // projectId: "YOUR_PROJECT_ID",
+  // appId: "YOUR_APP_ID"
+};
+
+const $ = (id) => document.getElementById(id);
+const STORAGE_KEY = "ramadhan1448_data_v1";
+const PIN_KEY = "ramadhan1448_admin_pin";
+const DAY_NAMES = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
+const MONTH_NAMES = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+const dates = Array.from({length:29},(_,i)=>new Date(2027,1,8+i));
+const dateKey = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const dateLabel = (d,i) => `Hari ke-${i+1} | ${DAY_NAMES[d.getDay()]}, ${String(d.getDate()).padStart(2,"0")} ${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`;
+const rupiah = n => new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Number(n)||0);
+const escapeHTML = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const parseMoney = s => Number(String(s||"").replace(/\D/g,""))||0;
+const formatRupiahInput = input => { const n=parseMoney(input.value); input.value=n?new Intl.NumberFormat("id-ID").format(n):""; };
+let data = {takjil:[], donors:[]}, admin=false, filter="all", editing=null, firebaseDB=null, firebaseFns=null, unsubscribe=null;
+
+function toast(message,type="success"){const el=document.createElement("div");el.className="toast rounded-xl px-4 py-3 text-sm font-semibold shadow-xl text-white "+(type==="error"?"bg-red-600":"bg-slate-900");el.textContent=message;$("toastHost").appendChild(el);setTimeout(()=>el.remove(),3200);}
+function saveLocal(){localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}
+function persist(){saveLocal();if(firebaseDB&&firebaseFns){firebaseFns.set(firebaseFns.ref(firebaseDB,"ramadhan2027"),data).catch(()=>toast("Sinkronisasi Firebase gagal; data lokal tetap tersimpan.","error"));}}
+function dayEntries(key){return data.takjil.filter(x=>x.date===key);}
+function totalMoney(){return data.donors.filter(x=>x.type==="money").reduce((s,x)=>s+(Number(x.amount)||0),0);}
+function updateStats(){const filled=dates.filter(d=>dayEntries(dateKey(d)).length>0).length,conflict=dates.filter(d=>dayEntries(dateKey(d)).length>=2).length;$("statFilled").textContent=filled;$("statEmpty").textContent=29-filled;$("statConflict").textContent=conflict;$("statMoney").textContent=rupiah(totalMoney());$("eventTotal").textContent=rupiah(totalMoney());$("tableTotal").textContent=rupiah(totalMoney());}
+function initDropdowns(){const opts=dates.map((d,i)=>`<option value="${dateKey(d)}">${dateLabel(d,i)}</option>`).join("");$("takDate").innerHTML=opts;["takRtPick","eventRtPick"].forEach(id=>{for(let i=1;i<=10;i++){const o=document.createElement("option");o.value=`RT ${String(i).padStart(2,"0")}`;o.textContent=`RT ${String(i).padStart(2,"0")}`;$(id).append(o);}const out=document.createElement("option");out.value="Luar RT";out.textContent="Luar RT";$(id).append(out);});}
+function renderCalendar(){const q=$("takSearch").value.trim().toLowerCase();const cards=dates.map((d,i)=>{const key=dateKey(d),people=dayEntries(key),status=people.length>=2?"conflict":people.length===1?"filled":"empty";const searchText=[dateLabel(d,i),...people.flatMap(p=>[p.name,p.rt,p.note])].join(" ").toLowerCase();return {d,i,key,people,status,searchText};}).filter(x=>(filter==="all"||x.status===filter)&&(!q||x.searchText.includes(q)));
+$("calendarGrid").innerHTML=cards.length?cards.map(({d,i,key,people,status})=>{const style=status==="conflict"?"bg-red-50 border-2 border-red-400 conflict":status==="filled"?"bg-emerald-50 border border-emerald-200":"bg-white border border-slate-200";const badge=status==="conflict"?`<span class="rounded-full bg-red-100 text-red-700 px-2 py-1 text-[10px] font-extrabold">⚠️ BENTROK (${people.length} Orang)</span>`:status==="filled"?'<span class="rounded-full bg-emerald-100 text-emerald-700 px-2 py-1 text-[10px] font-extrabold">✓ Terisi</span>':'<span class="rounded-full bg-slate-100 text-slate-500 px-2 py-1 text-[10px] font-extrabold">Kosong</span>';
+const peopleHTML=people.length?people.map((p,n)=>`<div class="mt-3 pt-3 border-t border-black/5"><div class="flex items-start gap-2"><span class="w-5 h-5 shrink-0 rounded-full bg-white/80 text-slate-500 text-[10px] font-extrabold flex items-center justify-center">${n+1}</span><div class="min-w-0 flex-1"><div class="font-bold text-sm break-words">${escapeHTML(p.name)}</div><span class="inline-block mt-1 rounded-md bg-white/80 px-2 py-1 text-[10px] font-bold text-slate-600">${escapeHTML(p.rt)}</span>${p.note?`<p class="text-[11px] text-slate-500 mt-1 break-words">${escapeHTML(p.note)}</p>`:""}</div><div class="admin-only gap-1"><button data-edit-tak="${p.id}" class="text-emerald-700 font-bold text-[10px]">Edit</button><button data-del-tak="${p.id}" class="text-red-600 font-bold text-[10px]">Hapus</button></div></div></div>`).join(""):'<p class="text-xs text-slate-400 mt-4">Belum ada donatur pada tanggal ini.</p>';
+return `<article class="rounded-2xl p-4 ${style}"><div class="flex items-start justify-between gap-2"><div><div class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wide">Hari ke-${i+1}</div><h4 class="font-extrabold text-sm mt-1">${DAY_NAMES[d.getDay()]}, ${String(d.getDate()).padStart(2,"0")} ${MONTH_NAMES[d.getMonth()]}</h4><div class="text-[10px] text-slate-400">2027</div></div>${badge}</div>${peopleHTML}</article>`;}).join(""):'<div class="col-span-full text-center text-sm text-slate-400 py-10">Tidak ada tanggal yang cocok dengan pencarian.</div>';
+}
+function renderEvents(){const q=$("eventSearch").value.trim().toLowerCase();const rows=data.donors.filter(x=>[x.name,x.rt,x.purpose,x.note,x.goods].join(" ").toLowerCase().includes(q));$("eventRows").innerHTML=rows.map((x,i)=>`<tr class="border-t border-slate-100 hover:bg-slate-50/70"><td class="p-3 text-slate-400">${i+1}</td><td class="p-3"><div class="font-bold text-slate-800">${escapeHTML(x.name)}</div>${x.note?`<div class="text-[10px] text-slate-400 mt-1">${escapeHTML(x.note)}</div>`:""}</td><td class="p-3">${escapeHTML(x.rt)}</td><td class="p-3">${escapeHTML(x.purpose)}</td><td class="p-3">${x.type==="money"?'<span class="rounded-full bg-emerald-100 text-emerald-700 px-2 py-1 text-[10px] font-bold">💵 Uang</span>':`<span class="rounded-full bg-blue-100 text-blue-700 px-2 py-1 text-[10px] font-bold">📦 Barang</span><div class="text-[10px] text-slate-500 mt-1">${escapeHTML(x.goods)}</div>`}</td><td class="p-3 text-right font-bold">${x.type==="money"?rupiah(x.amount):"—"}</td><td class="p-3 admin-only whitespace-nowrap"><button data-edit-event="${x.id}" class="text-emerald-700 font-bold mr-2">Edit</button><button data-del-event="${x.id}" class="text-red-600 font-bold">Hapus</button></td></tr>`).join("");$("eventEmpty").classList.toggle("hidden",rows.length>0);updateStats();}
+function render(){document.body.classList.toggle("admin",admin);$("adminBanner").classList.toggle("hidden",!admin);$("adminBanner").classList.toggle("flex",admin);renderCalendar();renderEvents();updateStats();$("dateWarning").classList.toggle("hidden",dayEntries($("takDate").value).length===0);}
+function newId(){return crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2);}
+function resetTakForm(){$("takjilForm").reset();$("takRt").value="";$("takDate").value=dateKey(dates[0]);render();}
+function resetEventForm(){$("eventForm").reset();$("eventRt").value="";$("moneyWrap").classList.remove("hidden");$("goodsWrap").classList.add("hidden");}
+$("takRtPick").addEventListener("change",e=>{if(e.target.value)$("takRt").value=e.target.value;});
+$("eventRtPick").addEventListener("change",e=>{if(e.target.value)$("eventRt").value=e.target.value;});
+$("takDate").addEventListener("change",()=>render());
+$("takSearch").addEventListener("input",renderCalendar);$("eventSearch").addEventListener("input",renderEvents);
+$("takFilters").addEventListener("click",e=>{const b=e.target.closest("[data-filter]");if(!b)return;filter=b.dataset.filter;document.querySelectorAll(".filter-btn").forEach(x=>x.className="filter-btn rounded-full px-3 py-2 text-xs font-bold "+(x===b?"bg-emerald-600 text-white":"bg-slate-100 text-slate-600"));renderCalendar();});
+document.querySelectorAll('input[name="donationType"]').forEach(r=>r.addEventListener("change",()=>{const money=document.querySelector('input[name="donationType"]:checked').value==="money";$("moneyWrap").classList.toggle("hidden",!money);$("goodsWrap").classList.toggle("hidden",money);$("eventAmount").required=money;$("eventGoods").required=!money;}));
+$("eventAmount").addEventListener("input",()=>formatRupiahInput($("eventAmount")));
+$("takjilForm").addEventListener("submit",e=>{e.preventDefault();const item={id:newId(),date:$("takDate").value,name:$("takName").value.trim(),rt:$("takRt").value.trim(),note:$("takNote").value.trim()};if(!item.name||!item.rt)return;data.takjil.push(item);persist();resetTakForm();toast("Jadwal takjil berhasil disimpan.");});
+$("eventForm").addEventListener("submit",e=>{e.preventDefault();const type=document.querySelector('input[name="donationType"]:checked').value;const item={id:newId(),name:$("eventName").value.trim(),rt:$("eventRt").value.trim(),purpose:$("eventPurpose").value,type,amount:type==="money"?parseMoney($("eventAmount").value):0,goods:type==="goods"?$("eventGoods").value.trim():"",note:$("eventNote").value.trim()};if(!item.name||!item.rt||!item.purpose||(type==="money"&&!item.amount)||(type==="goods"&&!item.goods)){toast("Lengkapi data donasi terlebih dahulu.","error");return;}data.donors.push(item);persist();resetEventForm();render();toast("Donasi acara berhasil disimpan.");});
+
+function showModal(title,html){$("modalTitle").textContent=title;$("modalBody").innerHTML=html;$("modal").classList.remove("hidden");$("modal").classList.add("flex");}
+function closeModal(){$("modal").classList.add("hidden");$("modal").classList.remove("flex");editing=null;}
+$("modalClose").addEventListener("click",closeModal);$("modal").addEventListener("click",e=>{if(e.target===$("modal"))closeModal();});
+$("adminBtn").addEventListener("click",()=>{if(admin){toast("Mode Admin sedang aktif.");return;}showModal("Login Admin",`<form id="loginForm" class="space-y-4"><p class="text-xs text-slate-500">Masukkan PIN untuk mengelola data. PIN awal: <b>1234</b>.</p><div><label class="label">PIN Admin</label><input id="loginPin" type="password" inputmode="numeric" class="field" required autofocus></div><button class="w-full rounded-xl bg-emerald-600 text-white py-3 font-bold text-sm">Masuk Admin</button></form>`);$("loginForm").addEventListener("submit",e=>{e.preventDefault();const pin=localStorage.getItem(PIN_KEY)||"1234";if($("loginPin").value===pin){admin=true;closeModal();render();toast("Mode Admin berhasil diaktifkan.");}else toast("PIN salah.","error");});});
+$("logoutBtn").addEventListener("click",()=>{admin=false;render();toast("Anda keluar dari Mode Admin.");});
+$("changePinBtn").addEventListener("click",()=>{const old=prompt("Masukkan PIN admin saat ini:");if(old===null)return;if(old!==(localStorage.getItem(PIN_KEY)||"1234")){toast("PIN saat ini salah.","error");return;}const next=prompt("Masukkan PIN baru (minimal 4 karakter):");if(next===null)return;if(next.trim().length<4){toast("PIN minimal 4 karakter.","error");return;}localStorage.setItem(PIN_KEY,next.trim());toast("PIN admin berhasil diganti.");});
+function editTak(id){const x=data.takjil.find(v=>v.id===id);if(!x)return;const dateOptions=dates.map((d,i)=>`<option value="${dateKey(d)}" ${x.date===dateKey(d)?"selected":""}>${dateLabel(d,i)}</option>`).join("");showModal("Edit Jadwal Takjil",`<form id="editTakForm" class="space-y-3"><div><label class="label">Tanggal</label><select id="eDate" class="field">${dateOptions}</select></div><div><label class="label">Nama Donatur</label><input id="eName" class="field" value="${escapeHTML(x.name)}" required></div><div><label class="label">RT</label><input id="eRt" class="field" value="${escapeHTML(x.rt)}" required></div><div><label class="label">Catatan / No. HP</label><input id="eNote" class="field" value="${escapeHTML(x.note)}"></div><button class="w-full rounded-xl bg-emerald-600 text-white py-3 font-bold">Simpan Perubahan</button></form>`);$("editTakForm").addEventListener("submit",e=>{e.preventDefault();Object.assign(x,{date:$("eDate").value,name:$("eName").value.trim(),rt:$("eRt").value.trim(),note:$("eNote").value.trim()});persist();closeModal();render();toast("Jadwal berhasil diperbarui.");});}
+function editEvent(id){const x=data.donors.find(v=>v.id===id);if(!x)return;const purposes=["Konsumsi Tadarus Malam","Sahur Bersama / I'tikaf","Buka Puasa Akbar","Santunan Anak Yatim & Dhuafa","Operasional & Kebersihan Masjid","Acara Ramadhan Lainnya"];showModal("Edit Donatur Acara",`<form id="editEventForm" class="space-y-3"><div><label class="label">Nama Donatur</label><input id="eeName" class="field" value="${escapeHTML(x.name)}" required></div><div><label class="label">RT</label><input id="eeRt" class="field" value="${escapeHTML(x.rt)}" required></div><div><label class="label">Peruntukan</label><select id="eePurpose" class="field">${purposes.map(p=>`<option ${p===x.purpose?"selected":""}>${p}</option>`).join("")}</select></div><div><label class="label">Bentuk Donasi</label><select id="eeType" class="field"><option value="money" ${x.type==="money"?"selected":""}>Uang (Rp)</option><option value="goods" ${x.type==="goods"?"selected":""}>Barang / Lainnya</option></select></div><div id="eeMoneyWrap"><label class="label">Nominal Uang (Rp)</label><input id="eeAmount" class="field" inputmode="numeric" value="${x.amount?new Intl.NumberFormat("id-ID").format(x.amount):""}"></div><div id="eeGoodsWrap"><label class="label">Keterangan Barang / Bantuan</label><input id="eeGoods" class="field" value="${escapeHTML(x.goods)}"></div><div><label class="label">Catatan</label><input id="eeNote" class="field" value="${escapeHTML(x.note)}"></div><button class="w-full rounded-xl bg-emerald-600 text-white py-3 font-bold">Simpan Perubahan</button></form>`);const toggle=()=>{const m=$("eeType").value==="money";$("eeMoneyWrap").classList.toggle("hidden",!m);$("eeGoodsWrap").classList.toggle("hidden",m);};$("eeType").addEventListener("change",toggle);$("eeAmount").addEventListener("input",()=>formatRupiahInput($("eeAmount")));toggle();$("editEventForm").addEventListener("submit",e=>{e.preventDefault();const type=$("eeType").value,amount=type==="money"?parseMoney($("eeAmount").value):0,goods=type==="goods"?$("eeGoods").value.trim():"";if(type==="money"&&!amount||type==="goods"&&!goods){toast("Lengkapi nominal atau keterangan barang.","error");return;}Object.assign(x,{name:$("eeName").value.trim(),rt:$("eeRt").value.trim(),purpose:$("eePurpose").value,type,amount,goods,note:$("eeNote").value.trim()});persist();closeModal();render();toast("Data donatur berhasil diperbarui.");});}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-edit-tak]"),dt=e.target.closest("[data-del-tak]"),ev=e.target.closest("[data-edit-event]"),de=e.target.closest("[data-del-event]");if(t&&admin)editTak(t.dataset.editTak);if(dt&&admin&&confirm("Hapus data jadwal takjil ini?")){data.takjil=data.takjil.filter(x=>x.id!==dt.dataset.delTak);persist();render();toast("Data jadwal dihapus.");}if(ev&&admin)editEvent(ev.dataset.editEvent);if(de&&admin&&confirm("Hapus data donatur acara ini?")){data.donors=data.donors.filter(x=>x.id!==de.dataset.delEvent);persist();render();toast("Data donatur dihapus.");}});
+
+function exportRowsTak(){return dates.map((d,i)=>{const people=dayEntries(dateKey(d));return {date:dateLabel(d,i),status:people.length>=2?"BENTROK":people.length===1?"TERISI":"KOSONG",names:people.map(p=>`${p.name} (${p.rt})${p.note?" - "+p.note:""}`).join("; ")||"-",conflict:people.length>=2};});}
+function exportRowsDonor(){return data.donors.map((x,i)=>[i+1,x.name+(x.note?"\n"+x.note:""),x.rt,x.purpose,x.type==="money"?"Uang":"Barang: "+x.goods,x.type==="money"?rupiah(x.amount):"-"]);}
+function exportWord(){const tak=exportRowsTak(),don=exportRowsDonor();const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;color:#222}h1,h2{color:#065f46}table{border-collapse:collapse;width:100%;margin:12px 0 24px}th,td{border:1px solid #999;padding:7px;font-size:10pt}th{background:#d1fae5}.conflict{background:#fee2e2} .total{font-weight:bold;background:#fef3c7}</style></head><body><h1>Laporan Takjil & Donatur Ramadhan 1448 H</h1><p>Periode 8 Februari – 8 Maret 2027</p><h2>Jadwal Takjil</h2><table><tr><th>Tanggal</th><th>Status</th><th>Donatur</th></tr>${tak.map(x=>`<tr class="${x.conflict?"conflict":""}"><td>${escapeHTML(x.date)}</td><td>${x.status}</td><td>${escapeHTML(x.names)}</td></tr>`).join("")}</table><h2>Donatur Acara Selain Takjil</h2><table><tr><th>No</th><th>Nama</th><th>RT</th><th>Peruntukan</th><th>Bentuk Donasi</th><th>Nominal</th></tr>${don.map(r=>`<tr>${r.map(v=>`<td>${escapeHTML(v)}</td>`).join("")}</tr>`).join("")}<tr class="total"><td colspan="5">TOTAL DONASI UANG</td><td>${rupiah(totalMoney())}</td></tr></table></body></html>`;const blob=new Blob(["\ufeff",html],{type:"application/msword"});downloadBlob(blob,"Laporan_Takjil_Donatur_Ramadhan_2027.doc");toast("Dokumen Word berhasil diekspor.");}
+function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);}
+function exportPDF(){if(!window.jspdf?.jsPDF){toast("Pustaka PDF belum termuat. Periksa koneksi internet.","error");return;}const doc=new window.jspdf.jsPDF({orientation:"landscape"});doc.setFont("helvetica","bold");doc.setFontSize(16);doc.text("Laporan Takjil & Donatur Ramadhan 1448 H",14,16);doc.setFont("helvetica","normal");doc.setFontSize(9);doc.text("Periode 8 Februari – 8 Maret 2027",14,22);const tak=exportRowsTak();doc.autoTable({startY:28,head:[["Tanggal","Status","Daftar Donatur"]],body:tak.map(x=>[x.date,x.status,x.names]),styles:{fontSize:8,cellPadding:2.5},headStyles:{fillColor:[6,95,70]},didParseCell:d=>{if(d.section==="body"&&tak[d.row.index]?.conflict){d.cell.styles.fillColor=[254,226,226];d.cell.styles.textColor=[153,27,27];}}});const start=doc.lastAutoTable.finalY+10;doc.setFont("helvetica","bold");doc.setFontSize(12);doc.text("Donatur Acara Selain Takjil",14,start);doc.autoTable({startY:start+4,head:[["No","Nama Donatur","RT","Peruntukan","Bentuk Donasi","Nominal Uang"]],body:exportRowsDonor(),foot:[[{content:"TOTAL KESELURUHAN DONASI UANG",colSpan:5,styles:{halign:"right",fontStyle:"bold"}},{content:rupiah(totalMoney()),styles:{fontStyle:"bold"}}]],styles:{fontSize:8,cellPadding:2.5},headStyles:{fillColor:[180,83,9]},footStyles:{fillColor:[254,243,199],textColor:[120,53,15]}});doc.save("Laporan_Takjil_Donatur_Ramadhan_2027.pdf");toast("PDF berhasil diekspor.");}
+async function copyWA(){const tak=exportRowsTak();const lines=["*REKAP JADWAL TAKJIL RAMADHAN 1448 H*","_8 Februari – 8 Maret 2027_",""];tak.forEach(x=>{const icon=x.status==="BENTROK"?"⚪":x.status==="TERISI"?"✅":"⬜";lines.push(`${icon} ${x.date.replace(/^Hari ke-\\d+ \\| /,"")}`);if(x.names!=="-")lines.push(x.names.split("; ").map((v,i)=>`${i+1}. ${v}`).join("\\n"));});lines.push("","*DONATUR ACARA SELAIN TAKJIL*");if(!data.donors.length)lines.push("_Belum ada data donatur._");data.donors.forEach((x,i)=>lines.push(`${i+1}. *${x.name}* (${x.rt}) – ${x.purpose}: ${x.type==="money"?rupiah(x.amount):"📦 "+x.goods}`));lines.push("","*TOTAL DONASI UANG: "+rupiah(totalMoney())+"*");const text=lines.join("\\n");try{await navigator.clipboard.writeText(text);toast("Rekap berhasil disalin. Siap dibagikan ke WhatsApp.");}catch{showModal("Salin Rekap WhatsApp",`<textarea class="field h-64" id="waText">${escapeHTML(text)}</textarea><button id="fallbackCopy" class="mt-3 w-full rounded-xl bg-emerald-600 text-white py-3 font-bold">Salin Teks</button>`);$("waText").select();$("fallbackCopy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("waText").value);closeModal();toast("Rekap berhasil disalin.");}catch{toast("Silakan salin teks secara manual.","error");}});}}
+$("wordBtn").addEventListener("click",exportWord);$("pdfBtn").addEventListener("click",exportPDF);$("waBtn").addEventListener("click",copyWA);
+
+async function initFirebase(){const ready=firebaseConfig.apiKey&&firebaseConfig.databaseURL&&firebaseConfig.projectId;if(!ready)return;try{const [{initializeApp},{getDatabase,ref,onValue,set}]=await Promise.all([import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js")]);const app=initializeApp(firebaseConfig);firebaseDB=getDatabase(app);firebaseFns={ref,onValue,set};$("syncStatus").textContent="● Menghubungkan ke Firebase…";onValue(ref(firebaseDB,"ramadhan2027"),snap=>{const val=snap.val();if(val){data={takjil:Array.isArray(val.takjil)?val.takjil:Object.values(val.takjil||{}),donors:Array.isArray(val.donors)?val.donors:Object.values(val.donors||{})};saveLocal();render();}else set(ref(firebaseDB,"ramadhan2027"),data);$("syncStatus").textContent="● Sinkronisasi Firebase aktif";},()=>{$("syncStatus").textContent="● Firebase gagal; penyimpanan lokal aktif";});}catch(err){console.warn(err);$("syncStatus").textContent="● Firebase tidak tersedia; penyimpanan lokal aktif";}}
+function loadLocal(){try{const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||"null");if(saved)data={takjil:Array.isArray(saved.takjil)?saved.takjil:[],donors:Array.isArray(saved.donors)?saved.donors:[]};}catch{data={takjil:[],donors:[]};}}
+initDropdowns();loadLocal();render();initFirebase();
+</script>
+</body>
+</html>
